@@ -1,10 +1,10 @@
 # État des contrôles de sécurité
 
-## Exception temporaire des outils frontend (18 novembre 2026)
+## Audit frontend (30 décembre 2026)
 
-L’avis [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf), mis à jour le 17 novembre, couvre `picomatch` jusqu’à 4.0.7 et ne dispose actuellement d’aucun correctif publié. Il concerne ici exclusivement Vite/Vitest et leurs dépendances de développement. Les motifs glob proviennent du dépôt de confiance ; aucun motif fourni par les utilisateurs de CompMaster n’est envoyé à ces outils. Node.js et ces dépendances ne sont pas copiés dans l’image finale.
+L’avis [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) concernant `picomatch` a été retiré par GitHub le 18 novembre 2026 : il ne constitue pas un problème de sécurité. L’exception temporaire et son script ont été supprimés ; la CI utilise à nouveau directement `npm audit --audit-level=high`, sans exception.
 
-`scripts/audit-frontend.mjs` conserve le blocage HIGH/CRITICAL, avec une exception pour ce seul avis et ses résultats dérivés, uniquement si chaque nœud concerné est marqué `dev` dans le lockfile. Une dépendance de production, un autre avis, un rapport invalide ou l’expiration de l’exception le **18 décembre 2026** fait échouer le contrôle. Des tests vérifient ces restrictions. Retirer l’exception dès qu’un correctif amont est disponible ; ne pas prolonger sans réexamen. Trivy reste inchangé et bloquant pour les deux images finales.
+La dépendance de test `jsdom` a été mise à jour pour utiliser `parse5` corrigé pour [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84). Trivy reste inchangé et bloquant pour les deux images finales.
 
 ## Historique des images
 

@@ -174,7 +174,7 @@ Each independent Compose file becomes a project. Without an explicit `name`, a s
 
 The `com.docker.compose.project` and `com.docker.compose.service` labels group existing containers without changing them. Original paths are hints: files must be accessible and their combined configuration and services must match before file-based operations are enabled. Verified multi-file deployments preserve their `-f` ordering. Otherwise, runtime inspection, logs and terminal access remain available.
 
-YAML/environment-file changes, Docker events and a 30-second reconciliation refresh the inventory. Editing validates the syntax and combined Compose model, checks the previous revision, backs up the original and atomically replaces the file.
+YAML/environment-file changes, Docker events and a 30-second reconciliation refresh the inventory. If filesystem watching is unavailable, for example because a Synology recycle directory is inaccessible, CompMaster logs a warning and continues with periodic reconciliation. It never requires changing permissions on unrelated folders. Editing validates the syntax and combined Compose model, checks the previous revision, backs up the original and atomically replaces the file.
 
 ## Ports and conflict detection
 

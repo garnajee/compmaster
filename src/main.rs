@@ -14,7 +14,7 @@ use std::{sync::Arc, time::Duration};
 
 use anyhow::Context;
 use tokio::sync::RwLock;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{
@@ -137,23 +137,24 @@ async fn main() -> anyhow::Result<()> {
             let _ = docker_refresh_tx.try_send(());
         }
     });
-    use notify::Watcher;
-    let mut watcher = notify::recommended_watcher(move |result: notify::Result<notify::Event>| {
-        if let Ok(event) = result {
-            if !matches!(event.kind, notify::EventKind::Access(_))
-                && event.paths.iter().any(|path| {
-                    path.extension()
-                        .is_some_and(|ext| ext == "yaml" || ext == "yml" || ext == "env")
-                        || path
-                            .file_name()
-                            .is_some_and(|name| name == ".env" || name == ".compmasterignore")
-                })
-            {
-                let _ = refresh_tx.try_send(());
+    let _watcher = start_file_watcher(
+        &config.compose_root,
+        move |result: notify::Result<notify::Event>| {
+            if let Ok(event) = result {
+                if !matches!(event.kind, notify::EventKind::Access(_))
+                    && event.paths.iter().any(|path| {
+                        path.extension()
+                            .is_some_and(|ext| ext == "yaml" || ext == "yml" || ext == "env")
+                            || path
+                                .file_name()
+                                .is_some_and(|name| name == ".env" || name == ".compmasterignore")
+                    })
+                {
+                    let _ = refresh_tx.try_send(());
+                }
             }
-        }
-    })?;
-    watcher.watch(&config.compose_root, notify::RecursiveMode::Recursive)?;
+        },
+    );
     let event_state = state.clone();
     tokio::spawn(async move {
         while refresh_rx.recv().await.is_some() {
@@ -186,6 +187,31 @@ async fn main() -> anyhow::Result<()> {
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
+}
+
+fn start_file_watcher(
+    root: &std::path::Path,
+    handler: impl notify::EventHandler,
+) -> Option<notify::RecommendedWatcher> {
+    use notify::Watcher;
+    match notify::recommended_watcher(handler).and_then(|mut watcher| {
+        watcher.watch(root, notify::RecursiveMode::Recursive)?;
+        Ok(watcher)
+    }) {
+        Ok(watcher) => Some(watcher),
+        Err(error) => {
+            warn!(%error, "filesystem watching unavailable; using 30-second reconciliation");
+            None
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn unavailable_file_watch_does_not_prevent_startup() {
+    let directory = tempfile::tempdir().unwrap();
+    let missing = directory.path().join("missing");
+    assert!(start_file_watcher(&missing, |_: notify::Result<notify::Event>| {}).is_none());
 }
 
 async fn shutdown_signal() {
