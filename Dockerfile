@@ -19,11 +19,11 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 RUN mkdir -p /runtime/data/backups && chown -R 65532:65532 /runtime/data \
     && chmod 2770 /runtime/data /runtime/data/backups
 
-FROM docker:29.9.3-cli@sha256:5a7af0dcb0e46c803efe9b45371dd21cb500e5b4453250394ac6f06d49b6e6f1 AS docker-cli
+FROM docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker-cli
 
 # Rebuild the official plugin tags with their vulnerable modules updated.
 # Go's module proxy and checksum database verify both upstream source and dependencies.
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS plugin-builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS plugin-builder
 ARG TARGETARCH
 ENV CGO_ENABLED=0 GOOS=linux GOTOOLCHAIN=local
 COPY scripts/build-docker-plugin.sh /usr/local/bin/build-docker-plugin

@@ -17,7 +17,7 @@ case "$plugin" in
     module=github.com/docker/compose/v5
     upstream=v5.7.2
     dependency=golang.org/x/net
-    fixed=v0.62.0
+    fixed=v0.64.0
     package=./cmd
     version_symbol=github.com/docker/compose/v5/internal.Version
     ;;
@@ -30,10 +30,14 @@ mkdir -p "/src/$plugin" /out
 cp -R "$(go env GOPATH)/pkg/mod/$module@$upstream/." "/src/$plugin/"
 chmod -R u+w "/src/$plugin"
 cd "/src/$plugin"
-go mod edit "-require=$dependency@$fixed"
-go mod download "$dependency"
+go mod edit "-require=$dependency@$fixed" \
+  -require=golang.org/x/net@v0.64.0 \
+  -require=github.com/klauspost/compress@v1.20.2
+go mod download "$dependency" golang.org/x/net github.com/klauspost/compress
 GOARCH="$target_arch" go build -mod=mod -trimpath \
-  -ldflags "-s -w -X $version_symbol=$upstream-compmaster.1" \
+  -ldflags "-s -w -X $version_symbol=$upstream-compmaster.2" \
   -o "/out/docker-$plugin" "$package"
 # Fail the build if module resolution ever stops selecting the patched dependency.
 go version -m "/out/docker-$plugin" | grep -F "$dependency" | grep -F "$fixed"
+go version -m "/out/docker-$plugin" | grep -F 'golang.org/x/net' | grep -F 'v0.64.0'
+go version -m "/out/docker-$plugin" | grep -F 'github.com/klauspost/compress' | grep -F 'v1.20.2'
